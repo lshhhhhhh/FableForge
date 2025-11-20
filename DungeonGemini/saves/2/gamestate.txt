@@ -1,0 +1,8 @@
+TIME: Start of Adventure
+LOCATION: A mysterious tavern.
+
+[ACTIVE PLAYERS]
+(None yet)
+
+[WORLD STATE]
+The adventure begins.

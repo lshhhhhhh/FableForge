@@ -1,0 +1,17 @@
+LOCATION: 金酒杯酒馆 (The Golden Tankard)
+TIME: 暴雨之夜 (Stormy Night)
+
+[ACTIVE PLAYERS]
+- Name: nn
+  Race: 人类
+  Class: 战士
+  Level: 1
+  HP: 12/12
+  Inventory: 链甲, 长剑, 盾牌, 探索者套组
+
+[NON-PLAYER CHARACTERS]
+- 埃尔德林 (Eldrin): 一位富商, Status: 焦急地看着你，希望能获得更多帮助
+- 酒保巴伦 (Barlen the Barkeep): 一位眼神锐利的中年男子, Status: 警惕，擦拭着吧台，等待你的回应
+
+[WORLD STATE]
+暴雨仍在继续。你已转向酒保巴伦，试图从他那里获取关于暗影森林的更深层情报。

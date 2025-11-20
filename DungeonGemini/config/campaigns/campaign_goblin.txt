@@ -1,0 +1,11 @@
+CAMPAIGN: The Goblin's Ransom
+
+[CORE PLOT]
+Wealthy merchant Eldrin hires the players to rescue his kidnapped daughter Lyra from the Shadowed Forest.
+Surface: Ordinary goblin ransom.
+Truth (keep secret from players): Goblins are controlled by a cult. Lyra is a sacrifice. Cult markings deep in the cave.
+
+[CURRENT SCENE]
+Location: The Golden Tankard tavern. Stormy night.
+Status: Eldrin sits trembling in the corner, a ransom note on his table. The players have just entered the tavern.
+Objective: Guide players through character interaction, negotiate payment, and allow them to purchase supplies before departing.
