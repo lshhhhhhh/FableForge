@@ -6,7 +6,7 @@ import queue
 class DungeonGUI:
     def __init__(self, root):
         self.root = root
-        self.root.title("DungeonGemini")
+        self.root.title("FableForge")
         self.root.geometry("1400x900")  # Larger window for image background
         
         # Queue for thread-safe communication
@@ -30,7 +30,7 @@ class DungeonGUI:
         # Title Label
         title_label = tk.Label(
             root, 
-            text="🎲 DungeonGemini",
+            text="🎲 FableForge",
             font=("Arial", 20, "bold"),
             bg=bg_color,
             fg="#4ec9b0"
@@ -71,7 +71,7 @@ class DungeonGUI:
         )
         self.toggle_image_btn.pack(side=tk.RIGHT, padx=5)
         
-        # Canvas for background image
+        # Canvas for background image and text
         self.narrative_canvas = tk.Canvas(
             left_panel,
             bg=input_bg,
@@ -83,36 +83,24 @@ class DungeonGUI:
         narrative_scrollbar = tk.Scrollbar(
             self.narrative_canvas,
             orient=tk.VERTICAL,
-            command=self.narrative_canvas.yview
+            command=self._on_text_scroll
         )
         narrative_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         
-        # Text widget on top of canvas
-        self.narrative_display = tk.Text(
-            self.narrative_canvas,
-            wrap=tk.WORD,
-            font=("Consolas", 10),
-            bg=input_bg,
-            fg=text_color,
-            insertbackground=text_color,
-            relief=tk.FLAT,
-            padx=10,
-            pady=10,
-            yscrollcommand=narrative_scrollbar.set
-        )
+        self.narrative_canvas.configure(yscrollcommand=narrative_scrollbar.set)
         
-        # Create window in canvas for text widget
-        self.narrative_window = self.narrative_canvas.create_window(
-            0, 0,
-            anchor="nw",
-            window=self.narrative_display
-        )
+        # Text rendering state
+        self.narrative_items = []  # List of canvas item IDs
+        self.current_streaming_item = None
+        self.streaming_text_buffer = ""
+        self.content_y = 20  # Starting Y position
+        self.text_margin = 20
         
-        # Configure scrolling
-        self.narrative_display.bind('<Configure>', self._on_narrative_configure)
+        # Configure resizing
         self.narrative_canvas.bind('<Configure>', self._on_canvas_configure)
         
-        self.narrative_display.config(state=tk.DISABLED)
+        # Mouse wheel scrolling
+        self.narrative_canvas.bind_all("<MouseWheel>", self._on_mousewheel)
         
         # Right panel - Game State (split into 3 sections)
         right_panel = tk.Frame(main_container, bg=panel_bg, width=350)
@@ -256,197 +244,66 @@ class DungeonGUI:
         self.check_output_queue()
     
     def append_narrative(self, text, tag="normal"):
-        """Thread-safe method to append text to narrative display"""
-        self.narrative_display.config(state=tk.NORMAL)
-        self.narrative_display.insert(tk.END, text + "\n\n")
+        """Thread-safe method to append text to narrative canvas"""
+        color = "#d4d4d4"  # Default text color
+        font = ("Consolas", 10)
         
         if tag == "dm":
-            # Highlight DM responses
-            start_idx = self.narrative_display.index("end-2c linestart")
-            self.narrative_display.tag_add("dm", start_idx, "end-2c")
-            self.narrative_display.tag_config("dm", foreground="#4ec9b0")
+            color = "#4ec9b0"
         elif tag == "system":
-            start_idx = self.narrative_display.index("end-2c linestart")
-            self.narrative_display.tag_add("system", start_idx, "end-2c")
-            self.narrative_display.tag_config("system", foreground="#858585")
+            color = "#858585"
+            
+        # Calculate width
+        canvas_width = self.narrative_canvas.winfo_width()
+        text_width = max(100, canvas_width - (self.text_margin * 2))
         
-        self.narrative_display.see(tk.END)
-        self.narrative_display.config(state=tk.DISABLED)
+        # Create text item
+        item_id = self.narrative_canvas.create_text(
+            self.text_margin,
+            self.content_y,
+            text=text + "\n",
+            width=text_width,
+            anchor="nw",
+            font=font,
+            fill=color,
+            tags="text_layer"
+        )
+        
+        self.narrative_items.append(item_id)
+        self._update_content_layout()
+        self._scroll_to_bottom()
     
     def append_streaming_text(self, text):
-        """Append streaming text chunk to narrative display"""
-        self.narrative_display.config(state=tk.NORMAL)
-        self.narrative_display.insert(tk.END, text)
-        self.narrative_display.see(tk.END)
-        self.narrative_display.config(state=tk.DISABLED)
+        """Append streaming text chunk to current streaming item"""
+        if not self.current_streaming_item:
+            return
+            
+        self.streaming_text_buffer += text
+        self.narrative_canvas.itemconfigure(self.current_streaming_item, text=self.streaming_text_buffer)
+        self._update_content_layout()
+        self._scroll_to_bottom()
     
     def start_dm_response(self):
         """Start a new DM response block"""
-        self.narrative_display.config(state=tk.NORMAL)
-        self.narrative_display.insert(tk.END, "\n" + "*"*20 + " DM " + "*"*20 + "\n")
-        # Mark start position for DM tag
-        self.dm_start_idx = self.narrative_display.index("end-1c")
-        self.narrative_display.config(state=tk.DISABLED)
-    
-    
-    def _on_narrative_configure(self, event):
-        """Update scroll region when text changes"""
-        self.narrative_canvas.configure(scrollregion=self.narrative_canvas.bbox("all"))
-    
-    def _on_canvas_configure(self, event):
-        """Resize text widget when canvas resizes"""
-        self.narrative_canvas.itemconfig(self.narrative_window, width=event.width)
-    
-    def toggle_image(self):
-        """Toggle image visibility"""
-        self.image_visible = not self.image_visible
+        # Add separator
+        self.append_narrative("\n" + "*"*20 + " DM " + "*"*20, tag="dm")
         
-        if self.image_visible:
-            self.toggle_image_btn.config(text="🖼️ Hide Image")
-            if self.current_image:
-                self._show_background_image()
-        else:
-            self.toggle_image_btn.config(text="🖼️ Show Image")
-            self._hide_background_image()
-    
-    def _show_background_image(self):
-        """Show the background image"""
-        if self.current_image and self.background_label:
-            self.narrative_canvas.itemconfig(self.background_label, state='normal')
-            # Make text background semi-transparent by using a lighter background
-            self.narrative_display.config(bg="#2d2d2d")
-    
-    def _hide_background_image(self):
-        """Hide the background image"""
-        if self.background_label:
-            self.narrative_canvas.itemconfig(self.background_label, state='hidden')
-        # Restore solid background
-        self.narrative_display.config(bg="#2d2d2d")
-    
-    def display_image(self, image_path):
-        """Display an image as background in the Story canvas"""
-        try:
-            from PIL import Image, ImageTk
-            
-            # Load image
-            img = Image.open(image_path)
-            
-            # Get canvas size
-            canvas_width = self.narrative_canvas.winfo_width()
-            canvas_height = self.narrative_canvas.winfo_height()
-            
-            # If canvas not yet sized, use default
-            if canvas_width <= 1:
-                canvas_width = 800
-                canvas_height = 600
-            
-            # Resize image to fit canvas while maintaining aspect ratio
-            img_ratio = img.width / img.height
-            canvas_ratio = canvas_width / canvas_height
-            
-            if img_ratio > canvas_ratio:
-                # Image is wider
-                new_width = canvas_width
-                new_height = int(canvas_width / img_ratio)
-            else:
-                # Image is taller
-                new_height = canvas_height
-                new_width = int(canvas_height * img_ratio)
-            
-            img = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
-            
-            # Apply slight darkening for better text readability
-            from PIL import ImageEnhance
-            enhancer = ImageEnhance.Brightness(img)
-            img = enhancer.enhance(0.6)  # Darken to 60%
-            
-            # Convert to PhotoImage
-            photo = ImageTk.PhotoImage(img)
-            
-            # Remove old background if exists
-            if self.background_label:
-                self.narrative_canvas.delete(self.background_label)
-            
-            # Add image to canvas background
-            self.background_label = self.narrative_canvas.create_image(
-                canvas_width // 2,
-                canvas_height // 2,
-                image=photo,
-                anchor="center"
-            )
-            
-            # Lower image to background
-            self.narrative_canvas.tag_lower(self.background_label)
-            
-            # Keep reference
-            self.current_image = photo
-            
-            # Make text background semi-transparent
-            if self.image_visible:
-                self.narrative_display.config(bg="#1e1e1ecc")  # Semi-transparent
-            
-        except Exception as e:
-            print(f"Error displaying image: {e}")
-            pass
-
-    
-    def submit_action(self):
-        """Handle action submission"""
-        action = self.input_field.get()
-        # Allow empty input (for defaults)
+        # Create a new empty item for streaming
+        canvas_width = self.narrative_canvas.winfo_width()
+        text_width = max(100, canvas_width - (self.text_margin * 2))
         
-        # Display user's action
-        if action.strip():
-            self.append_narrative(f">>> {action}", tag="system")
-        else:
-            self.append_narrative(f">>> [Enter]", tag="system")
-        
-        # Send to game logic
-        self.input_queue.put(action)
-        
-        # Clear input field
-        self.input_field.delete(0, tk.END)
-        
-        # Disable input while processing
-        self.set_waiting(True)
-    
-    def set_waiting(self, waiting):
-        """Enable/disable input while waiting for DM"""
-        if waiting:
-            self.input_field.config(state=tk.DISABLED)
-            self.submit_button.config(state=tk.DISABLED)
-            self.status_label.config(text="DM is thinking...")
-        else:
-            self.input_field.config(state=tk.NORMAL)
-            self.submit_button.config(state=tk.NORMAL)
-            self.status_label.config(text="Ready")
-            self.input_field.focus()
-    
-    def check_output_queue(self):
-        """Check for messages from game logic"""
-        try:
-            while True:
-                msg_type, content = self.output_queue.get_nowait()
-                
-                if msg_type == "narrative":
-                    self.append_narrative(content, tag="dm")
-                    self.set_waiting(False)
-                elif msg_type == "system":
-                    self.append_narrative(content, tag="system")
-                elif msg_type == "error":
-                    messagebox.showerror("Error", content)
-                    self.set_waiting(False)
-                    
-        except queue.Empty:
-            pass
-        
-        # Schedule next check
-        self.root.after(100, self.check_output_queue)
-    
-    def quit_game(self):
-        """Handle quit action"""
-        if messagebox.askyesno("Quit", "Are you sure you want to quit?"):
-            self.root.quit()
+        self.streaming_text_buffer = ""
+        self.current_streaming_item = self.narrative_canvas.create_text(
+            self.text_margin,
+            self.content_y,
+            text="",
+            width=text_width,
+            anchor="nw",
+            font=("Consolas", 10),
+            fill="#4ec9b0",  # DM color
+            tags="text_layer"
+        )
+        self.narrative_items.append(self.current_streaming_item)
     
     def get_input(self, prompt=""):
         """Get input from user (blocking)"""
@@ -545,4 +402,218 @@ class DungeonGUI:
         if summary_lines:
             self.summary_display.insert(tk.END, '\n'.join(summary_lines))
         self.summary_display.config(state=tk.DISABLED)
+
+    def _on_mousewheel(self, event):
+        """Handle mouse wheel scrolling"""
+        self.narrative_canvas.yview_scroll(int(-1*(event.delta/120)), "units")
+        self._update_image_position()
+    
+    def _on_text_scroll(self, *args):
+        """Handle scrollbar scrolling"""
+        self.narrative_canvas.yview(*args)
+        self._update_image_position()
+    
+    def _on_canvas_configure(self, event):
+        """Handle canvas resize - reflow text"""
+        self._update_content_layout()
+        self._update_image_position()
+        
+    def _update_content_layout(self):
+        """Reflow all text items based on current canvas width"""
+        canvas_width = self.narrative_canvas.winfo_width()
+        text_width = max(100, canvas_width - (self.text_margin * 2))
+        
+        current_y = 20
+        
+        for item in self.narrative_items:
+            # Update width and position
+            self.narrative_canvas.itemconfigure(item, width=text_width)
+            self.narrative_canvas.coords(item, self.text_margin, current_y)
+            
+            # Get new height
+            bbox = self.narrative_canvas.bbox(item)
+            if bbox:
+                height = bbox[3] - bbox[1]
+                current_y += height + 10  # Add spacing
+            else:
+                current_y += 20 # Fallback
+                
+        self.content_y = current_y
+        self.narrative_canvas.configure(scrollregion=self.narrative_canvas.bbox("all"))
+        
+    def _scroll_to_bottom(self):
+        """Scroll canvas to bottom"""
+        self.narrative_canvas.yview_moveto(1.0)
+        self._update_image_position()
+        
+    def _update_image_position(self):
+        """Update background image position to stay centered in view"""
+        if self.background_label:
+            try:
+                # Get current view coordinates
+                y_top = self.narrative_canvas.canvasy(0)
+                height = self.narrative_canvas.winfo_height()
+                width = self.narrative_canvas.winfo_width()
+                
+                # Center image in the visible area
+                self.narrative_canvas.coords(
+                    self.background_label, 
+                    width // 2, 
+                    y_top + (height // 2)
+                )
+                # Ensure it stays at bottom
+                self.narrative_canvas.tag_lower("background_layer")
+            except Exception:
+                pass
+    
+    def toggle_image(self):
+        """Toggle image visibility"""
+        self.image_visible = not self.image_visible
+        
+        if self.image_visible:
+            self.toggle_image_btn.config(text="🖼️ Hide Image")
+            if self.current_image and self.background_label:
+                self.narrative_canvas.itemconfig(self.background_label, state='normal')
+        else:
+            self.toggle_image_btn.config(text="🖼️ Show Image")
+            if self.background_label:
+                self.narrative_canvas.itemconfig(self.background_label, state='hidden')
+    
+    def submit_action(self):
+        """Handle action submission"""
+        action = self.input_field.get()
+        # Allow empty input (for defaults)
+        
+        # Display user's action
+        if action.strip():
+            self.append_narrative(f">>> {action}", tag="system")
+        else:
+            self.append_narrative(f">>> [Enter]", tag="system")
+        
+        # Send to game logic
+        self.input_queue.put(action)
+        
+        # Clear input field
+        self.input_field.delete(0, tk.END)
+        
+        # Disable input while processing
+        self.set_waiting(True)
+    
+    def set_waiting(self, waiting):
+        """Enable/disable input while waiting for DM"""
+        if waiting:
+            self.input_field.config(state=tk.DISABLED)
+            self.submit_button.config(state=tk.DISABLED)
+            self.status_label.config(text="DM is thinking...")
+        else:
+            self.input_field.config(state=tk.NORMAL)
+            self.submit_button.config(state=tk.NORMAL)
+            self.status_label.config(text="Ready")
+            self.input_field.focus()
+    
+    def check_output_queue(self):
+        """Check for messages from game logic"""
+        try:
+            while True:
+                try:
+                    msg_type, content = self.output_queue.get_nowait()
+                    
+                    if msg_type == "narrative":
+                        self.append_narrative(content, tag="dm")
+                        self.set_waiting(False)
+                    elif msg_type == "system":
+                        self.append_narrative(content, tag="system")
+                    elif msg_type == "image":
+                        self._display_image_internal(content)
+                    elif msg_type == "error":
+                        messagebox.showerror("Error", content)
+                        self.set_waiting(False)
+                except queue.Empty:
+                    break
+                except Exception as e:
+                    print(f"Error processing message: {e}")
+                    import traceback
+                    traceback.print_exc()
+                    
+        except Exception as e:
+            print(f"Critical error in event loop: {e}")
+        
+        # Schedule next check
+        self.root.after(100, self.check_output_queue)
+    
+    def display_image(self, image_path):
+        """Schedule image display on main thread"""
+        self.output_queue.put(("image", image_path))
+        
+    def _display_image_internal(self, image_path):
+        """Display an image as background in the Story canvas (Main Thread)"""
+        try:
+            from PIL import Image, ImageTk
+            
+            # Load image
+            img = Image.open(image_path)
+            
+            # Get canvas size
+            canvas_width = self.narrative_canvas.winfo_width()
+            canvas_height = self.narrative_canvas.winfo_height()
+            
+            # If canvas not yet sized, use default
+            if canvas_width <= 1:
+                canvas_width = 800
+                canvas_height = 600
+            
+            # Resize image to fit canvas while maintaining aspect ratio
+            img_ratio = img.width / img.height
+            canvas_ratio = canvas_width / canvas_height
+            
+            if img_ratio > canvas_ratio:
+                # Image is wider
+                new_width = canvas_width
+                new_height = int(canvas_width / img_ratio)
+            else:
+                # Image is taller
+                new_height = canvas_height
+                new_width = int(canvas_height * img_ratio)
+            
+            img = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
+            
+            # Apply darkening for better text readability
+            from PIL import ImageEnhance
+            enhancer = ImageEnhance.Brightness(img)
+            img = enhancer.enhance(0.5)  # Darken to 50%
+            
+            # Convert to PhotoImage
+            photo = ImageTk.PhotoImage(img)
+            
+            # Remove old background if exists
+            if self.background_label:
+                self.narrative_canvas.delete(self.background_label)
+            
+            # Calculate position relative to current view
+            y_top = self.narrative_canvas.canvasy(0)
+            
+            # Add image to canvas as background layer
+            self.background_label = self.narrative_canvas.create_image(
+                canvas_width // 2,
+                y_top + (canvas_height // 2),
+                image=photo,
+                anchor="center",
+                tags="background_layer"
+            )
+            
+            # CRITICAL: Lower image to bottom layer, raise text to top
+            self.narrative_canvas.tag_lower("background_layer")
+            self.narrative_canvas.tag_raise("text_layer")
+            
+            # Keep reference
+            self.current_image = photo
+            
+        except Exception as e:
+            print(f"Error displaying image: {e}")
+            pass
+
+    def quit_game(self):
+        """Handle quit action"""
+        if messagebox.askyesno("Quit", "Are you sure you want to quit?"):
+            self.root.quit()
 

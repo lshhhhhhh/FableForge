@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables
+# config/.env - Included as template
+# .env - Included as template
+
+# Game saves and generated content
+saves/
+images/
+
+# IDEs
+.vscode/
+.idea/
+
+# OS generated files
+Thumbs.db
+.DS_Store
+
+# Logs
+debug_gemini.log

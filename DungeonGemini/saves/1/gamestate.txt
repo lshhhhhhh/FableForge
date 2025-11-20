@@ -3,15 +3,15 @@ TIME: 暴雨之夜 (Stormy Night)
 
 [ACTIVE PLAYERS]
 - Name: nn
-  Race: 人类
-  Class: 战士
+  Race: 人类 (Human)
+  Class: 战士 (Fighter)
   Level: 1
   HP: 12/12
-  Inventory: 链甲, 长剑, 盾牌, 探索者套组
+  Inventory: 长剑, 盾牌, 皮甲, 探索者工具包
 
 [NON-PLAYER CHARACTERS]
-- 埃尔德林 (Eldrin): 一位富商, Status: 焦急地看着你，希望能获得更多帮助
-- 酒保巴伦 (Barlen the Barkeep): 一位眼神锐利的中年男子, Status: 警惕，擦拭着吧台，等待你的回应
+- 埃尔德林 (Eldrin): 一位富商，女儿被绑架, Status: 恳求, 充满希望
+- 酒馆老板 (Innkeeper): 一位正在吧台后默默观察的中年人, Status: 中立
 
 [WORLD STATE]
-暴雨仍在继续。你已转向酒保巴伦，试图从他那里获取关于暗影森林的更深层情报。
+一场猛烈的暴风雨仍在继续。富商埃尔德林已向 nn 正式发出请求，希望能雇佣他去暗影森林的哥布林洞穴中救出被绑架的女儿莱拉。

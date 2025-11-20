@@ -1,8 +1,17 @@
-TIME: Start of Adventure
-LOCATION: A mysterious tavern.
+LOCATION: 金酒杯酒馆 (The Golden Tankard)
+TIME: 暴雨之夜 (Stormy Night)
 
 [ACTIVE PLAYERS]
-(None yet)
+- Name: nn
+  Race: 人类
+  Class: 战士
+  Level: 1
+  HP: 11/11
+  Inventory: 长剑, 盾牌, 探索者套装, 链甲
+
+[NON-PLAYER CHARACTERS]
+- 埃尔德林 (Eldrin): 一位富商, Status: 焦虑，正在急切地等待救援者
+- 酒馆老板: 独眼，壮硕, Status: 消息灵通，正在观察你
 
 [WORLD STATE]
-The adventure begins.
+一场猛烈的暴风雨笼罩着城镇。富商埃尔德林的女儿莱拉被哥布林绑架，他正在酒馆里急切地寻找能伸出援手的冒险者。
