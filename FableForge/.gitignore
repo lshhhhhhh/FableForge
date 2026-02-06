@@ -4,8 +4,8 @@ __pycache__/
 *$py.class
 
 # Environment variables
-# config/.env - Included as template
-# .env - Included as template
+config/.env
+.env
 
 # Game saves and generated content
 saves/
