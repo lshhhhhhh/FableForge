@@ -2,16 +2,21 @@ import tkinter as tk
 from tkinter import scrolledtext, messagebox
 import threading
 import queue
+from typing import Optional, Tuple, List, Any
 
 class DungeonGUI:
-    def __init__(self, root):
+    """
+    Main GUI class for FableForge using Tkinter.
+    Handles window management, layout, and event handling.
+    """
+    def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("FableForge")
         self.root.geometry("1400x900")  # Larger window for image background
         
         # Queue for thread-safe communication
-        self.output_queue = queue.Queue()
-        self.input_queue = queue.Queue()
+        self.output_queue: queue.Queue = queue.Queue()
+        self.input_queue: queue.Queue = queue.Queue()
         
         # Image state
         self.current_image = None
@@ -243,7 +248,7 @@ class DungeonGUI:
         # Start checking for output updates
         self.check_output_queue()
     
-    def append_narrative(self, text, tag="normal"):
+    def append_narrative(self, text: str, tag: str = "normal"):
         """Thread-safe method to append text to narrative canvas"""
         color = "#d4d4d4"  # Default text color
         font = ("Consolas", 10)
@@ -273,7 +278,7 @@ class DungeonGUI:
         self._update_content_layout()
         self._scroll_to_bottom()
     
-    def append_streaming_text(self, text):
+    def append_streaming_text(self, text: str):
         """Append streaming text chunk to current streaming item"""
         if not self.current_streaming_item:
             return
@@ -305,7 +310,7 @@ class DungeonGUI:
         )
         self.narrative_items.append(self.current_streaming_item)
     
-    def get_input(self, prompt=""):
+    def get_input(self, prompt: str = "") -> str:
         """Get input from user (blocking)"""
         if prompt:
             self.output_queue.put(("system", prompt))
@@ -317,7 +322,7 @@ class DungeonGUI:
         action = self.input_queue.get()
         return action
     
-    def display_output(self, text, is_dm=False):
+    def display_output(self, text: str, is_dm: bool = False):
         """Display output to user"""
         tag = "dm" if is_dm else "system"
         self.output_queue.put(("narrative" if is_dm else "system", text))

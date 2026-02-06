@@ -2,20 +2,30 @@ from google import genai
 from google.genai import types
 import re
 import os
-from dotenv import load_dotenv
+from typing import Optional, Tuple, List, Dict, Any, Callable
 
 class GeminiDM:
-    def __init__(self, api_key, system_prompt, model_name='gemini-1.5-flash', thinking_level=None):
+    """
+    Handles interaction with the Gemini API for the Dungeon Master role.
+    """
+    def __init__(self, api_key: str, system_prompt: str, model_name: str = 'gemini-1.5-flash', thinking_level: Optional[int] = None):
         self.client = genai.Client(api_key=api_key, http_options={'api_version': 'v1alpha'})
         self.model_name = model_name
         self.system_prompt = system_prompt
         self.thinking_level = thinking_level
 
-    def process_turn(self, current_state, action, narrative_history=None, stream_callback=None):
+    def process_turn(self, current_state: str, action: str, narrative_history: Optional[List[Dict[str, str]]] = None, stream_callback: Optional[Callable[[str], None]] = None) -> Tuple[str, str, str]:
         """
         Sends the current state and player action to Gemini and parses the response.
-        narrative_history: list of dicts with 'action' and 'narrative' keys (last N turns)
-        stream_callback: optional function to call with streaming text chunks (ONLY narrative, no XML)
+
+        Args:
+            current_state: The current text representation of the game state.
+            action: The action taken by the player(s).
+            narrative_history: List of dicts with 'action' and 'narrative' keys (last N turns).
+            stream_callback: Optional function to call with streaming text chunks (ONLY narrative, no XML).
+
+        Returns:
+            Tuple containing (mode, narrative, gamestate).
         """
         prompt = self.system_prompt + "\n\n"
         
@@ -115,7 +125,7 @@ class GeminiDM:
             log_debug(f"ERROR (DM):\n{e}")
             return "ERROR", f"Error: {e}", current_state
 
-    def _parse_response(self, response_text):
+    def _parse_response(self, response_text: str) -> Tuple[str, str, str]:
         """
         Parses the DM's response to extract mode, narrative, and updated game state.
         """
